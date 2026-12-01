@@ -101,7 +101,7 @@
 
 <div data-a-card class="kcard"><div class="kennis-card_meta"><span class="tag">Label</span><p class="kennis-card_date">30 Jan 26</p><div class="kennis-card_arrow">&rarr;</div></div></div>
 
-<div data-a-case class="case"><div class="case-card_logo-view"><div class="case-card_tags">Label</div>Logo<p class="case-card_text">Omschrijving</p></div></div>
+<div data-a-case class="case"><div class="case-card_logo-view"><div class="case-card_tags">Label</div><span class="case-card_logo">Logo</span><p class="case-card_text">Omschrijving</p></div></div>
 
 <section data-a-hero="section"><div class="hero-home_component">
   <div class="hero-home_heading"><div><div class="tag">Eyebrow</div></div><h1><span>Groei begint met scherpe keuzes.</span><br><span class="text-style-accent">Accent</span></h1></div>
@@ -317,13 +317,13 @@
     var desktop = matchMedia('(hover: hover) and (min-width: 992px)').matches;
     item.dispatchEvent(new MouseEvent('mouseenter'));
     setTimeout(function () {
-      var shown = getComputedStyle(view).backgroundColor === 'rgb(249, 202, 0)' && getComputedStyle(item.querySelector('.case-card_text')).opacity === '1';
-      checks['case-hover kleurt en toont tekst'] = desktop ? shown : !shown;
+      var shown = getComputedStyle(view).backgroundColor === 'rgb(249, 202, 0)' && getComputedStyle(item.querySelector('.case-card_text')).opacity === '1' && getComputedStyle(item.querySelector('.case-card_logo')).opacity === '0';
+      checks['case-hover kleurt, logo weg en toont tekst'] = desktop ? shown : !shown;
       item.dispatchEvent(new MouseEvent('mouseleave'));
       setTimeout(function () {
-        checks['case-hover terug naar de class'] = getComputedStyle(view).backgroundColor === 'rgb(255, 255, 255)' && view.style.backgroundColor === '' && getComputedStyle(item.querySelector('.case-card_text')).opacity === '0';
+        checks['case-hover terug naar de class, logo terug'] = getComputedStyle(view).backgroundColor === 'rgb(255, 255, 255)' && view.style.backgroundColor === '' && getComputedStyle(item.querySelector('.case-card_text')).opacity === '0' && !item.querySelector('.case-card_logo').style.opacity && getComputedStyle(item.querySelector('.case-card_logo')).opacity === '1';
         cardChecks(done);
-      }, 700);
+      }, 900);
     }, 700);
   }
   function fanChecks(done) {

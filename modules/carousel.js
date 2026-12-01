@@ -16,10 +16,12 @@ export function init(container, a) {
     if (next) listen(next, 'click', function () { go(1); });
   });
 
-  /* data-a-case (Section - Werk): hover op een case, alleen desktop met muis, en bij toetsenbordfocus op de kaartlink.
-     Logokaart: case-card_logo-view wordt signaalgeel (variabele surface/accent), case-card_tags komen van boven en
-     case-card_text van onder in beeld. Uitgelichte case (met case-card_feature-view): de foto zoomt iets in. Staat na
-     data-a-carousel, zodat de kopieën van de eindeloze rij ook meedoen. Na het teruggaan neemt de class het weer over. */
+  /* data-a-case (Section - Werk, Section - Werklijst, gerelateerde cases): hover op een case, alleen desktop met muis, en
+     bij toetsenbordfocus op de kaartlink. Logokaart (geen link: case-card_link staat in case-card_feature-view): case-card_logo-view
+     wordt signaalgeel (variabele surface/accent), case-card_logo fadet weg en daarna komen case-card_tags van boven en
+     case-card_text van onder in beeld; bij het verlaten gaan die eerst weg en komt dan het logo terug (zelfde plek, achter
+     elkaar). Uitgelichte case (met case-card_feature-view): de foto zoomt iets in. Staat na data-a-carousel, zodat de
+     kopieën van de eindeloze rij ook meedoen. Na het teruggaan neemt de class het weer over. */
   var cases = container.querySelectorAll('[data-a-case]');
   if (cases.length) withGsap(function (gsap) {
     var desktop = window.matchMedia('(hover: hover) and (min-width: 992px)');
@@ -28,6 +30,7 @@ export function init(container, a) {
       var photo = item.querySelector('.case-card_feature-view .case-card_photo');
       var view = item.querySelector('.case-card_logo-view');
       var tags = item.querySelector('.case-card_tags'), text = item.querySelector('.case-card_text');
+      var logo = view && view.querySelector('.case-card_logo');
       var on = false, rest;
       function show() {
         if (on) return;
@@ -39,8 +42,10 @@ export function init(container, a) {
         // Ruststand uit de class onthouden, zodat het terugkeren klopt
         rest = rest || getComputedStyle(view).backgroundColor;
         gsap.to(view, { backgroundColor: getComputedStyle(view).getPropertyValue('--_theme---surface--accent'), duration: 0.35 * t, ease: 'power2.out', overwrite: true });
-        if (tags) gsap.hoverIn(tags, { y: -rem(0.375) * t }, { opacity: 1, y: 0, duration: 0.4 * t, delay: 0.06 * t, ease: 'power2.out', overwrite: true });
-        if (text) gsap.hoverIn(text, { y: rem(0.5) * t }, { opacity: 1, y: 0, duration: 0.4 * t, delay: 0.06 * t, ease: 'power2.out', overwrite: true });
+        // Eerst het logo weg, dan de tekst op zijn plek
+        if (logo) gsap.to(logo, { opacity: 0, duration: 0.2 * t, ease: 'power2.out', overwrite: true });
+        if (tags) gsap.hoverIn(tags, { y: -rem(0.375) * t }, { opacity: 1, y: 0, duration: 0.4 * t, delay: 0.18 * t, ease: 'power2.out', overwrite: true });
+        if (text) gsap.hoverIn(text, { y: rem(0.5) * t }, { opacity: 1, y: 0, duration: 0.4 * t, delay: 0.18 * t, ease: 'power2.out', overwrite: true });
       }
       function hide() {
         if (!on) return;
@@ -48,6 +53,8 @@ export function init(container, a) {
         if (photo) return gsap.hoverOut(photo, { scale: 1, duration: 0.6 }, 'transform');
         if (!view) return;
         gsap.hoverOut(view, { backgroundColor: rest }, 'backgroundColor');
+        // Het logo komt terug als de tekst (bijna) weg is; was de tekst nog niet in beeld, dan meteen
+        if (logo) gsap.hoverOut(logo, { opacity: 1, delay: text ? 0.35 * gsap.getProperty(text, 'opacity') : 0 }, 'opacity');
         if (tags) gsap.hoverOut(tags, { opacity: 0, y: -rem(0.375) }, 'opacity,transform');
         if (text) gsap.hoverOut(text, { opacity: 0, y: rem(0.5) }, 'opacity,transform');
       }
