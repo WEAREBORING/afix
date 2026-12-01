@@ -14,21 +14,29 @@ export function init(container, a) {
      daarvoor de hoogte van de sectie en de negatieve marge van Werk inline. Bij reduced motion en zonder site.js blijft
      het een gewone veegrij (met de muis te slepen). Tab naar een kaart buiten beeld scrolt de pagina naar de plek waar die
      kaart in beeld staat. Op een telefoon wordt alleen opnieuw gemeten als de breedte verandert: de adresbalk die in- en
-     uitschuift verandert de hoogte, en dan zou de sectie tijdens het scrollen verspringen. */
+     uitschuift verandert de hoogte, en dan zou de sectie tijdens het scrollen verspringen.
+     Vertraging met stagger (keuze van de gebruiker, niet in het prototype): de kaarten rijden als een ketting. De voorste
+     kaart in de rijrichting volgt de trein, elke kaart daarachter volgt de kaart voor zich, elk met dezelfde korte
+     vertraging (op de ticker van GSAP). Hoe sneller de rij rijdt, hoe groter de ruimte tussen de kaarten, met hooguit een
+     tiende kaartbreedte extra per tussenruimte; optrekken en afremmen lopen als een golf door de rij. Rijdt de rij naar
+     rechts, dan draait de volgorde om. Stopt de rij, dan lopen alle kaarten in op de trein en schuiven ze dicht tot de
+     gewone gap. */
   each('[data-a-pin]', function (sec) {
     var stick = sec.firstElementChild, inner = stick && stick.firstElementChild, next = sec.nextElementSibling;
     var row = [].filter.call(sec.querySelectorAll('*'), function (el) { return /auto|scroll/.test(getComputedStyle(el).overflowX); })[0];
     if (!stick || !inner || !row) return;
     var touch = window.matchMedia('(hover: none)');
-    var speed = 0.72, m = null, width = 0;
+    var speed = 0.72, m = null, width = 0, cards = [].slice.call(row.children);
     withGsap(function (gsap) {
       function release() {
         m = null;
+        gsap.killTweensOf(train);
+        sleep();
+        gsap.set(cards, { clearProps: 'transform' });
         sec.style.height = '';
         stick.style.position = stick.style.top = stick.style.overflowX = '';
         row.style.overflow = row.style.scrollSnapType = '';
         if (next) ['position', 'zIndex', 'marginTop', 'borderTopLeftRadius', 'borderTopRightRadius', 'boxShadow', 'clipPath'].forEach(function (p) { next.style[p] = ''; });
-        gsap.killTweensOf(train);
         gsap.set(row, { clearProps: 'transform,willChange' });
         row.scrollLeft = 0;
         gsap.set(inner, { clearProps: 'transform,opacity,willChange' });
@@ -57,7 +65,7 @@ export function init(container, a) {
         var v1 = offset / entry, v2 = Math.min(v1, speed);
         var dist = Math.max(0.6 * H, max / v2 + 0.2 * H);
         // Doorrijden tot Werk alles bedekt: dist plus een scherm, op dezelfde snelheid
-        m = { top: top, dist: dist, H: H, max: max, offset: offset, travel: offset + max + 1.2 * H * v2, entry: entry, v1: v1, v2: v2 };
+        m = { top: top, dist: dist, H: H, max: max, offset: offset, travel: offset + max + 1.2 * H * v2, entry: entry, v1: v1, v2: v2, gap: first.offsetWidth / 10, dir: 1 };
         sec.style.height = (h + dist + H) + 'px';
         stick.style.position = 'sticky';
         stick.style.top = top + 'px';
@@ -79,21 +87,40 @@ export function init(container, a) {
         }
         update(true);
       }
-      // Hoe ver de trein gereden is (px opzij)
-      var train = { d: 0 };
+      // Hoe ver de trein gereden is (px opzij), en elke kaart
+      var train = { d: 0 }, lag = cards.map(function () { return 0; }), awake = false;
       function place() {
         if (!m) return;
         gsap.set(row, { x: m.offset - train.d, force3D: true });
+        cards.forEach(function (c, i) { gsap.set(c, { x: train.d - lag[i], force3D: true }); });
       }
+      // Per frame: elke kaart loopt zijn voorganger na (tijdconstante 35 ms), met hooguit m.gap achterstand
+      function chase(time, ms) {
+        if (!m) return sleep();
+        var f = 1 - Math.exp(-ms / 35), lead = train.d, still = !gsap.isTweening(train), n = cards.length;
+        for (var r = 0; r < n; r++) {
+          var i = m.dir > 0 ? r : n - 1 - r, v = clamp(lag[i] + (lead - lag[i]) * f, lead - m.gap, lead + m.gap);
+          if (Math.abs(lead - v) < 0.05) v = lead; else still = false;
+          lead = lag[i] = v;
+        }
+        place();
+        if (still) sleep();
+      }
+      function wake() { if (!awake) { awake = true; gsap.ticker.add(chase); } }
+      function sleep() { awake = false; gsap.ticker.remove(chase); }
       function update(instant) {
         if (!m) return;
         var box = sec.getBoundingClientRect(), secTop = box.top, s = m.top - secTop;
         // Uit beeld: niets te doen
         if (!instant && (box.top > m.H * 1.2 || box.bottom < -m.H * 0.2)) return;
         var e0 = m.H - secTop, d = clamp(e0 <= m.entry ? e0 * m.v1 : m.offset + (e0 - m.entry) * m.v2, 0, m.travel);
-        if (instant) { gsap.killTweensOf(train); train.d = d; place(); }
-        // Licht nalopen maakt het schuiven met een muiswiel zachter; met Lenis is de scroll zelf al zacht
-        else gsap.to(train, { d: d, duration: a.lenis ? 0.15 : 0.25, ease: 'power3.out', overwrite: true, onUpdate: place });
+        if (instant) { gsap.killTweensOf(train); sleep(); train.d = d; lag.fill(d); place(); }
+        else {
+          if (d !== train.d) m.dir = d > train.d ? 1 : -1;
+          // Licht nalopen maakt het schuiven met een muiswiel zachter; met Lenis is de scroll zelf al zacht
+          gsap.to(train, { d: d, duration: a.lenis ? 0.15 : 0.25, ease: 'power3.out', overwrite: true });
+          wake();
+        }
         var o = clamp((s - m.dist) / m.H, 0, 1), e = o < 0.5 ? 2 * o * o : 1 - Math.pow(-2 * o + 2, 2) / 2;
         if (e === m.e) return;
         m.e = e;
