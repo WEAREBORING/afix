@@ -34,10 +34,12 @@ export function init(container, a) {
     });
   });
 
-  /* data-a-card (Section - Kennis): hover op een kennis-kaart, alleen desktop met muis, en bij toetsenbordfocus op de
-     kaartlink (Figma 935:8845). De kaart wordt signaalgeel (surface/accent), het gevulde label (variant Label) iets
-     donkerder (de kleur van border/subtle), de foto zoomt iets in vanaf de onderkant, en de datum (kennis-card_date)
-     maakt plaats voor de pijlknop (kennis-card_arrow). Na het teruggaan neemt de class het weer over. */
+  /* data-a-card (kenniskaarten): hover op een kennis-kaart, alleen desktop met muis, en bij toetsenbordfocus op de kaartlink.
+     Fotokaart (Figma 1082:8121): de foto (kennis-card_image) zoomt iets in vanaf de onderkant en rechtsonder in de foto
+     schuift de witte pijlknop (kennis-card_pijl) in beeld; label, datum en titel blijven staan.
+     Toolkaart (Figma 935:8845): het witte vlak (kennis-tool_body) wordt signaalgeel (surface/accent), het gevulde label
+     (variant Label) iets donkerder (de kleur van border/subtle), en de datum (kennis-card_date) maakt plaats voor de
+     pijlknop (kennis-card_arrow). Na het teruggaan neemt de class het weer over. */
   var kennisCards = container.querySelectorAll('[data-a-card]');
   if (kennisCards.length) withGsap(function (gsap) {
     var desktop = window.matchMedia('(hover: hover) and (min-width: 992px)');
@@ -52,18 +54,22 @@ export function init(container, a) {
       return c;
     }
     [].forEach.call(kennisCards, function (card) {
-      var img = card.querySelector('.kennis-card_image'), date = card.querySelector('.kennis-card_date'), arrow = card.querySelector('.kennis-card_arrow');
-      var labels = [].filter.call(card.querySelectorAll('.tag'), function (t) { var bg = getComputedStyle(t).backgroundColor; return bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)'; });
+      var img = card.querySelector('.kennis-card_image'), surface = card.querySelector('.kennis-tool_body');
+      var arrow = card.querySelector('.kennis-card_pijl, .kennis-card_arrow');
+      // Alleen op de toolkaart staat de pijl op de plek van de datum; op de fotokaart blijft de datum staan
+      var date = surface && card.querySelector('.kennis-card_date');
+      var labels = surface ? [].filter.call(card.querySelectorAll('.tag'), function (t) { var bg = getComputedStyle(t).backgroundColor; return bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)'; }) : [];
       var on = false, rest;
       function show() {
         if (on) return;
         on = true;
         // Reduced motion: wel tonen, maar direct en zonder zoom of verschuiving
         var t = reduce.matches ? 0 : 1;
-        if (!rest) rest = { card: getComputedStyle(card).backgroundColor, labels: labels.map(function (l) { return getComputedStyle(l).backgroundColor; }) };
-        // 'auto': alleen de kleur overschrijven, anders stopt een hover het binnenkomen van de kaart halverwege
-        gsap.to(card, { backgroundColor: colorOf(card, '--_theme---surface--accent'), duration: 0.3 * t, ease: 'power2.out', overwrite: 'auto' });
-        if (labels.length) gsap.to(labels, { backgroundColor: colorOf(card, '--_theme---border--subtle'), duration: 0.3 * t, ease: 'power2.out', overwrite: true });
+        if (surface) {
+          if (!rest) rest = { surface: getComputedStyle(surface).backgroundColor, labels: labels.map(function (l) { return getComputedStyle(l).backgroundColor; }) };
+          gsap.to(surface, { backgroundColor: colorOf(card, '--_theme---surface--accent'), duration: 0.3 * t, ease: 'power2.out', overwrite: 'auto' });
+          if (labels.length) gsap.to(labels, { backgroundColor: colorOf(card, '--_theme---border--subtle'), duration: 0.3 * t, ease: 'power2.out', overwrite: true });
+        }
         if (img && t) gsap.to(img, { scale: 1.03, transformOrigin: '50% 100%', duration: 0.8, ease: 'expo.out', overwrite: true });
         if (date) gsap.to(date, { opacity: 0, duration: 0.2 * t, ease: 'power2.out', overwrite: true });
         if (arrow) gsap.hoverIn(arrow, { x: -rem(0.5) * t }, { opacity: 1, x: 0, duration: 0.4 * t, delay: 0.06 * t, ease: 'power2.out', overwrite: true });
@@ -71,8 +77,10 @@ export function init(container, a) {
       function hide() {
         if (!on) return;
         on = false;
-        gsap.hoverOut(card, { backgroundColor: rest.card, overwrite: 'auto' }, 'backgroundColor');
-        labels.forEach(function (l, i) { gsap.hoverOut(l, { backgroundColor: rest.labels[i] }, 'backgroundColor'); });
+        if (surface) {
+          gsap.hoverOut(surface, { backgroundColor: rest.surface, overwrite: 'auto' }, 'backgroundColor');
+          labels.forEach(function (l, i) { gsap.hoverOut(l, { backgroundColor: rest.labels[i] }, 'backgroundColor'); });
+        }
         if (img) gsap.hoverOut(img, { scale: 1, duration: 0.6 }, 'transform,transformOrigin');
         // De datum staat op de plek van de pijl: eerst de pijl weg, dan pas de datum terug
         if (arrow) gsap.hoverOut(arrow, { opacity: 0, x: -rem(0.5), duration: 0.3 }, 'opacity,transform');

@@ -23,9 +23,13 @@
   [role="tablist"] { position: relative; display: inline-flex; }
   [role="tablist"] .tab { position: relative; z-index: 1; }
   .pill { position: absolute; top: 0; bottom: 0; left: 0; background: rgb(28, 33, 28); }
-  .kcard { --_theme---surface--accent: #f9ca00; --_theme---border--subtle: rgba(39, 51, 39, 0.2); display: inline-block; background: rgb(255, 255, 255); padding: 1rem; }
+  .kcard, .kfoto { --_theme---surface--accent: #f9ca00; --_theme---border--subtle: rgba(39, 51, 39, 0.2); display: inline-block; }
+  .kcard .kennis-tool_body { background: rgb(255, 255, 255); padding: 1rem; }
   .kcard .tag { background: rgba(39, 51, 39, 0.1); }
-  .kennis-card_arrow { opacity: 0; }
+  .kennis-card_arrow, .kennis-card_pijl { opacity: 0; }
+  .kennis-card_media { position: relative; width: 12rem; aspect-ratio: 16 / 9; overflow: hidden; }
+  .kennis-card_image { width: 100%; height: 100%; background: #888; }
+  .kennis-card_pijl { position: absolute; right: 0.5rem; bottom: 0.5rem; background: #fff; }
   .tabpanel { display: none; }
   .tabpanel:first-child { display: block; }
   #kw-voor { background: var(--_theme---surface--page, rgb(245, 240, 232)); color: var(--_theme---text--primary, rgb(29, 29, 27)); }
@@ -99,7 +103,9 @@
   <div data-a-carousel-count><span data-a-carousel-current>01</span><span data-a-carousel-total> / 09</span></div>
 </section>
 
-<div data-a-card class="kcard"><div class="kennis-card_meta"><span class="tag">Label</span><p class="kennis-card_date">30 Jan 26</p><div class="kennis-card_arrow">&rarr;</div></div></div>
+<div data-a-card class="kcard"><div class="kennis-tool_body"><div class="kennis-card_meta"><span class="tag">Label</span><p class="kennis-card_date">30 Jan 26</p><div class="kennis-card_arrow">&rarr;</div></div></div></div>
+
+<div data-a-card class="kfoto"><div class="kennis-card_media"><div class="kennis-card_image"></div><div class="kennis-card_label"><div class="kennis-card_tags"><span class="tag">Strategie</span></div></div><div class="kennis-card_pijl">&rarr;</div></div><div class="kennis-card_info"><p class="kennis-card_type">Blog</p><p class="kennis-card_date">30 Jan 26</p></div></div>
 
 <div data-a-case class="case"><div class="case-card_logo-view"><div class="case-card_tags">Label</div><span class="case-card_logo">Logo</span><p class="case-card_text">Omschrijving</p></div></div>
 
@@ -368,17 +374,31 @@
     }, 60);
   }
   function cardChecks(done) {
-    var card = $('.kcard'), desktop = matchMedia('(hover: hover) and (min-width: 992px)').matches;
+    var card = $('.kcard'), body = card.querySelector('.kennis-tool_body'), desktop = matchMedia('(hover: hover) and (min-width: 992px)').matches;
     card.dispatchEvent(new MouseEvent('mouseenter'));
     setTimeout(function () {
-      var shown = getComputedStyle(card).backgroundColor === 'rgb(249, 202, 0)' && getComputedStyle(card.querySelector('.kennis-card_arrow')).opacity === '1' && getComputedStyle(card.querySelector('.kennis-card_date')).opacity === '0' && getComputedStyle(card.querySelector('.tag')).backgroundColor === 'rgba(39, 51, 39, 0.2)';
-      checks['kaart-hover: geel, pijl in, datum uit'] = desktop ? shown : !shown;
+      var shown = getComputedStyle(body).backgroundColor === 'rgb(249, 202, 0)' && getComputedStyle(card.querySelector('.kennis-card_arrow')).opacity === '1' && getComputedStyle(card.querySelector('.kennis-card_date')).opacity === '0' && getComputedStyle(card.querySelector('.tag')).backgroundColor === 'rgba(39, 51, 39, 0.2)';
+      checks['toolkaart-hover: vlak geel, pijl in, datum uit'] = desktop ? shown : !shown;
       card.dispatchEvent(new MouseEvent('mouseleave'));
       setTimeout(function () {
-        checks['kaart-hover terug naar de class'] = card.style.backgroundColor === '' && getComputedStyle(card).backgroundColor === 'rgb(255, 255, 255)' && getComputedStyle(card.querySelector('.kennis-card_arrow')).opacity === '0' && getComputedStyle(card.querySelector('.kennis-card_date')).opacity === '1';
-        swapChecks(done);
+        checks['toolkaart-hover terug naar de class'] = body.style.backgroundColor === '' && getComputedStyle(body).backgroundColor === 'rgb(255, 255, 255)' && getComputedStyle(card.querySelector('.kennis-card_arrow')).opacity === '0' && getComputedStyle(card.querySelector('.kennis-card_date')).opacity === '1';
+        fotoChecks(done);
       }, 800);
     }, 700);
+  }
+  function fotoChecks(done) {
+    var card = $('.kfoto'), img = card.querySelector('.kennis-card_image'), pijl = card.querySelector('.kennis-card_pijl'), date = card.querySelector('.kennis-card_date'), desktop = matchMedia('(hover: hover) and (min-width: 992px)').matches;
+    card.dispatchEvent(new MouseEvent('mouseenter'));
+    setTimeout(function () {
+      var shown = getComputedStyle(pijl).opacity === '1' && getComputedStyle(img).transform !== 'none';
+      checks['fotokaart-hover: foto zoomt, pijl in de foto'] = desktop ? shown : !shown;
+      checks['fotokaart-hover: datum en vlak blijven staan'] = getComputedStyle(date).opacity === '1' && !card.style.backgroundColor;
+      card.dispatchEvent(new MouseEvent('mouseleave'));
+      setTimeout(function () {
+        checks['fotokaart-hover terug naar de class'] = getComputedStyle(pijl).opacity === '0' && !pijl.style.opacity && !img.style.transform;
+        swapChecks(done);
+      }, 800);
+    }, 900);
   }
   function rowNext() {
     var real = [].filter.call(row.children, function (c) { return !c.hasAttribute('aria-hidden'); });
