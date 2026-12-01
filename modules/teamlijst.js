@@ -69,6 +69,8 @@ export function init(container, a) {
      (Figma 1030:5914). Het vak wordt signaalgeel (surface/accent), waardoor de donkere lijn erin zichtbaar wordt, en de pijlknop
      komt in beeld. Foto hover en Titel hover uit de CMS vervangen de foto en de functie; zijn ze leeg, dan blijven die staan
      en zoomt de foto iets in. Na het teruggaan neemt de class het weer over.
+     De lijn (team-card_lijn) is een uitsnede van een vorm; elke kaart krijgt bij het laden een eigen, willekeurige uitsnede,
+     en bij hover tekent het stuk dat in beeld is zich, zoals de randen in kennis-hero.js. Op het donkere vak is hij onzichtbaar.
      Bij de fotowissel gaat de bovenste foto pas weg als de onderste er staat: faden beide tegelijk, dan schijnt het vak door het portret. */
   var leden = container.querySelectorAll('[data-a-lid]');
   if (leden.length) withGsap(function (gsap) {
@@ -90,12 +92,58 @@ export function init(container, a) {
       var rol = card.querySelector('.team-card_rol'), titel = card.querySelector('.team-card_titel-hover'), pijl = card.querySelector('.team-card_pijl');
       if (!vlak || !foto) return;
       var nieuweFoto = filled(fotoHover), nieuweTitel = filled(titel), on = false, rest;
+      var lijn = vlak.querySelector('.team-card_lijn svg'), pad = lijn && lijn.querySelector('path'), vb = lijn && lijn.getAttribute('viewBox');
+      function clearDraw() { pad.style.strokeDasharray = ''; pad.style.strokeDashoffset = ''; pad.removeAttribute('pathLength'); }
+      if (pad && vb) {
+        // Een rechte kant van de vorm (boven of onder) loopt tussen een kwart en 85% van de hoogte, en het midden van de uitsnede
+        // ligt boven de vorm: zo staat er altijd een flink stuk lijn in beeld
+        var v = vb.split(/[\s,]+/).map(Number), box = pad.getBBox(), w = v[2], h = v[3];
+        // Een verborgen kaart (filter op /team) heeft geen maat: die houdt de uitsnede uit Webflow
+        if (box.width) {
+          var vx = box.x - 0.4 * w + Math.random() * Math.max(0, box.width - 0.2 * w);
+          var vy = (Math.random() < 0.5 ? box.y : box.y + box.height) - h * (0.25 + Math.random() * 0.6);
+          lijn.setAttribute('viewBox', [vx, vy, w, h].map(function (n) { return Math.round(n * 10) / 10; }).join(' '));
+        }
+        undo(function () { if (tekenen) tekenen.kill(); clearDraw(); lijn.setAttribute('viewBox', vb); });
+      } else pad = null;
+      /* Alleen het stuk in beeld telt; daarbuiten loopt de vorm door. De vorm is gesloten en het stuk in beeld kan over zijn
+         begin lopen: het stuk loopt dan van na het grootste onzichtbare deel tot ervoor. Eén streep (stroke-dasharray L 1-L,
+         pathLength 1) groeit vanaf het begin daarvan; voorbij het eind van de vorm gaat hij vanzelf aan het begin verder.
+         Bij reduced motion staat de lijn er meteen. */
+      var tekenen = null;
+      function draw(t) {
+        if (!pad) return;
+        if (tekenen) tekenen.kill();
+        clearDraw();
+        if (!t) return;
+        var total = pad.getTotalLength(), m = pad.getCTM(), size = lijn.getBoundingClientRect(), seen = [], n = 240;
+        for (var i = 0; i < n; i++) {
+          var p = pad.getPointAtLength(total * i / n), px = m.a * p.x + m.c * p.y + m.e, py = m.b * p.x + m.d * p.y + m.f;
+          seen.push(px >= 0 && px <= size.width && py >= 0 && py <= size.height);
+        }
+        if (seen.indexOf(true) < 0) return;
+        // Het grootste onzichtbare stuk, rond gemeten
+        var gap = 0, gapEnd = -1, run = 0;
+        for (var j = 0; j < 2 * n; j++) {
+          if (seen[j % n]) run = 0;
+          else if (++run > gap && run <= n) { gap = run; gapEnd = j % n; }
+        }
+        // Twee meetstappen ruimte aan elke kant: de lijn start en eindigt buiten beeld
+        var start = gap ? ((gapEnd + 1 - 2) / n + 1) % 1 : 0, length = gap ? Math.min(1, (n - gap + 4) / n) : 1;
+        pad.setAttribute('pathLength', '1');
+        pad.style.strokeDashoffset = -start;
+        var streep = { l: 0 };
+        function zet() { pad.style.strokeDasharray = streep.l + ' ' + (1 - streep.l); }
+        zet();
+        tekenen = gsap.to(streep, { l: length, duration: 0.9 * t, delay: 0.1 * t, ease: 'power2.inOut', onUpdate: zet, onComplete: clearDraw });
+      }
       function show() {
         if (on) return;
         on = true;
         var t = time(1);
         rest = rest || getComputedStyle(vlak).backgroundColor;
         gsap.to(vlak, { backgroundColor: colorOf(vlak, '--_theme---surface--accent'), duration: 0.3 * t, ease: 'power2.out', overwrite: 'auto' });
+        draw(t);
         if (nieuweFoto) {
           gsap.to(fotoHover, { opacity: 1, duration: 0.4 * t, ease: 'sine.inOut', overwrite: true });
           gsap.to(foto, { opacity: 0, duration: 0.2 * t, delay: 0.3 * t, ease: 'none', overwrite: true });
@@ -112,6 +160,8 @@ export function init(container, a) {
         var t = time(1);
         function clear(el, props) { return function () { gsap.set(el, { clearProps: props }); }; }
         gsap.hoverOut(vlak, { backgroundColor: rest, overwrite: 'auto' }, 'backgroundColor');
+        // De lijn blijft staan zoals hij is en verdwijnt met het geel; de volgende hover tekent hem opnieuw
+        if (tekenen) tekenen.kill();
         if (nieuweFoto) {
           gsap.to(foto, { opacity: 1, duration: 0.15 * t, ease: 'none', overwrite: true, onComplete: clear(foto, 'opacity') });
           gsap.to(fotoHover, { opacity: 0, duration: 0.35 * t, delay: 0.1 * t, ease: 'sine.inOut', overwrite: true, onComplete: clear(fotoHover, 'opacity') });
