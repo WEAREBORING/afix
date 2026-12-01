@@ -6,12 +6,15 @@ export function init(container, a) {
      naar onderaan het scherm, bovenaan de pagina weer terug; bij de footer schuift hij omlaag uit beeld. Een lege houder
      bewaart zijn plek in de hero. Past de balk niet (telefoon), dan scrolt hij zijwaarts met de huidige link in het midden.
      De donkere vorm van de huidige link is een eigen pil (kennis_tab-pill, zoals de tabs op de Home), als laatste kind: zo kan
-     modules/overgang.js hem bij een paginaovergang naar de nieuwe link schuiven. Zonder GSAP doet de class het zelf. */
+     modules/overgang.js hem bij een paginaovergang naar de nieuwe link schuiven. Zonder GSAP doet de class het zelf.
+     data-a-subnav="vast" (de filterbalk op /werk): de balk houdt onderin de breedte uit de hero, anders krimpt hij tot zijn
+     tekst en verspringt hij bij elke keuze, en hij blijft in de hero als zijn keuzes onder elkaar staan (telefoon): dan zou
+     hij een kwart van het scherm bedekken. */
   each('[data-a-subnav]', function (nav) {
     var current = nav.querySelector('.w--current');
     if (current) nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
     withGsap(function (gsap) {
-      var holder = document.createElement('div'), footer = container.querySelector('footer');
+      var holder = document.createElement('div'), footer = container.querySelector('footer'), vast = nav.getAttribute('data-a-subnav') === 'vast';
       // p: 0 op zijn plek in de hero, 1 onderaan het scherm. drop: 1 bij de footer, omlaag uit beeld.
       var move = { p: 0, drop: 0 }, floating = false, atFooter = false, dropped = false, fixed = false, dx = 0, dy = 0, start, slide;
       var fixedStyle = { position: 'fixed', left: '0', right: '0', bottom: 'max(1rem, env(safe-area-inset-bottom))', zIndex: '50', width: 'fit-content', margin: '0 auto', maxWidth: 'calc(100% - 2 * var(--_layout---space--page-x))' };
@@ -46,6 +49,7 @@ export function init(container, a) {
           holder.style.height = start.height + 'px';
           nav.parentNode.insertBefore(holder, nav);
           Object.assign(nav.style, fixedStyle);
+          if (vast) nav.style.width = start.width + 'px';
         } else {
           Object.keys(fixedStyle).forEach(function (key) { nav.style[key] = ''; });
           gsap.set(nav, { clearProps: 'transform' });
@@ -63,7 +67,7 @@ export function init(container, a) {
         gsap.set(nav, { x: dx, y: dy });
       }
       function update() {
-        var want = window.scrollY > 8;
+        var want = window.scrollY > 8 && !(vast && getComputedStyle(nav).flexDirection === 'column');
         if (want !== floating) {
           floating = want;
           if (want && !fixed) setFixed(true);

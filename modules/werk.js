@@ -42,13 +42,18 @@ export function init(container, a) {
     function setOpen(s, open) {
       s.toggle.setAttribute('aria-expanded', open);
       s.panel.style.display = open ? 'flex' : '';
+      // Zweeft de balk onderin (data-a-subnav in kennis-hero.js), dan klapt het paneel naar boven uit
+      var up = open && root.style.position === 'fixed';
+      s.panel.style.top = up ? 'auto' : '';
+      s.panel.style.bottom = up ? '3.5rem' : '';
       // Op de telefoon staan de keuzes onder elkaar: het open paneel moet over de volgende keuze heen
       s.box.style.zIndex = open ? '4' : '';
       var caret = s.toggle.querySelector('svg'), t = reduce.matches ? 0 : 1;
       if (!gsap) return;
       if (caret) gsap.to(caret, { rotation: open ? 180 : 0, duration: 0.2 * t, ease: 'power2.out', overwrite: true });
-      if (open) gsap.fromTo(s.panel, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.25 * t, ease: 'power2.out', clearProps: 'opacity,transform' });
+      if (open) gsap.fromTo(s.panel, { opacity: 0, y: up ? 8 : -8 }, { opacity: 1, y: 0, duration: 0.25 * t, ease: 'power2.out', clearProps: 'opacity,transform' });
     }
+    undo(function () { selects.forEach(function (s) { s.panel.style.display = s.panel.style.top = s.panel.style.bottom = ''; }); });
     function isOpen(s) { return s.toggle.getAttribute('aria-expanded') === 'true'; }
     function closeAll(except) { selects.forEach(function (s) { if (s !== except && isOpen(s)) setOpen(s, false); }); }
     selects.forEach(function (s) {
