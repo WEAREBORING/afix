@@ -76,8 +76,10 @@ export function init(container, a) {
           apply();
           // Zoals op /team: een kortere lijst zet je anders bij de footer, waar de zwevende balk wegvalt. Stond je in de
           // lijst, dan glijdt de pagina terug naar het begin ervan, 32 onder de nav
+          // Zo kort dat de footer dan al in beeld staat: helemaal naar boven, anders zakt de balk weg en kun je niet terug
           var top = list.getBoundingClientRect().top - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) - 32;
-          if (top < 0) a.glideTo(window.scrollY + top);
+          var footer = container.querySelector('footer');
+          if (top < 0) a.glideTo(footer && footer.getBoundingClientRect().top - top < innerHeight ? 0 : window.scrollY + top);
         });
         s.panel.appendChild(option);
         undo(function () { option.remove(); });

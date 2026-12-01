@@ -51,8 +51,10 @@ export function init(container, a) {
         apply(link.getAttribute('data-a-team-groep'));
         // Een kortere lijst maakt de pagina korter en de browser zet je dan aan het eind, bij de footer, zonder balk of kaarten.
         // Stond je in de lijst, dan glijdt de pagina terug naar het begin ervan, 32 onder de nav zoals op /werk
+        // Zo kort dat de footer dan al in beeld staat: helemaal naar boven, anders zakt de balk weg en kun je niet terug
         var top = list.getBoundingClientRect().top - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) - 32;
-        if (top < 0) a.glideTo(window.scrollY + top);
+        var footer = container.querySelector('footer');
+        if (top < 0) a.glideTo(footer && footer.getBoundingClientRect().top - top < innerHeight ? 0 : window.scrollY + top);
       });
     });
     undo(function () { items.forEach(function (item) { item.style.display = ''; }); });
