@@ -1,4 +1,4 @@
-/* Afix site.js v1.26: de kern (GSAP, Lenis, nav, formulieren, verbergen voor de intro) en de lader van modules/*.js. Bron: site.js in WEAREBORING/afix.
+/* Afix site.js v1.27: de kern (GSAP, Lenis, nav, formulieren, verbergen voor de intro) en de lader van modules/*.js. Bron: site.js in WEAREBORING/afix.
    Een module laadt alleen als zijn attribuut of class op de pagina staat; zie de tabel onder "Modules". Elk bestand komt van dezelfde tag. */
 'use strict';
 var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -366,7 +366,7 @@ var modules = [
   ['lijnen', '[data-a-hero], .section_reviews, .section_werk, .section_kennis'],
   ['tabs', '[data-a-tabs]'],
   ['carousel', '[data-a-carousel], [data-a-case]'],
-  ['kaarten', '[data-a-expertise], [data-a-card], [data-a-hover]'],
+  ['kaarten', '[data-a-expertise], [data-a-card], [data-a-hover], .contact_details'],
   ['detail', '[data-a-detail], [data-a-toc], [data-a-share]'],
   ['werk', '[data-a-werk-filter], [data-a-werk-nav]'],
   ['teamlijst', '[data-a-team-filter], [data-a-lid], [data-a-team-blok]'],

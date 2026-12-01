@@ -1,4 +1,4 @@
-/* Afix modules/kaarten.js: hovers: data-a-expertise, data-a-card en data-a-hover. Geladen door site.js; init(container, a) start de module, de teruggegeven functie ruimt hem op. */
+/* Afix modules/kaarten.js: hovers: data-a-expertise, data-a-card, data-a-hover en de contactbalk (.contact_details). Geladen door site.js; init(container, a) start de module, de teruggegeven functie ruimt hem op. */
 export function init(container, a) {
   var reduce = a.reduce, listen = a.listen, withGsap = a.withGsap, num = a.num;
 
@@ -131,6 +131,58 @@ export function init(container, a) {
           gsap.to(t, { x: rest.x, y: rest.y, xPercent: rest.xPercent, yPercent: rest.yPercent, scale: rest.scale, duration: num(t, 'data-a-hover-duration-out', 0.4), ease: 'sine.inOut', overwrite: true,
             onComplete: function () { gsap.set(t, { clearProps: 'transform' }); t._hoverRest = null; } });
         });
+      });
+    });
+  });
+
+  /* .contact_details (Section - Contact): hover op een vak met een link (Item - Contactgegeven met Toon link), zoals de kaarten
+     in het navmenu (site.js, data-a-nav): geel vlak, donkere tekst, rechtsboven schuift de pijl (contact-detail_pijl) in en de
+     andere vakken dimmen. Alleen met muis, en bij toetsenbordfocus op de link. Een vak zonder link (KvK, BTW) zet alles terug. */
+  a.each('.contact_details', function (bar) {
+    var vakken = [].slice.call(bar.querySelectorAll('.contact-detail'));
+    if (!vakken.some(function (v) { return v.querySelector('.contact-detail_link'); })) return;
+    withGsap(function (gsap) {
+      var mouse = window.matchMedia('(hover: hover)'), active = null;
+      function css(name) { return getComputedStyle(bar).getPropertyValue(name).trim(); }
+      function rem(n) { return n * parseFloat(getComputedStyle(document.documentElement).fontSize); }
+      function tekst(v) { return [].slice.call(v.querySelectorAll('.contact-detail_label, .contact-detail_value')); }
+      // De kleuren uit de classes, om naar terug te tweenen
+      var rust = new Map();
+      vakken.forEach(function (v) { tekst(v).forEach(function (el) { rust.set(el, getComputedStyle(el).color); }); });
+      function set(vak) {
+        if (vak === active) return;
+        active = vak;
+        var t = reduce.matches ? 0 : 1, accent = css('--_theme---surface--accent'), contrast = css('--_theme---action--contrast');
+        // Doorzichtig geel: het vlak vervaagt daarvandaan, niet vanuit doorzichtig zwart (dat geeft een vale tussenkleur)
+        var clear = 'rgba(' + gsap.utils.splitColor(accent).slice(0, 3).join(',') + ',0)';
+        var pace = vak ? { duration: 0.35 * t, ease: 'power2.out' } : { duration: 0.4 * t, ease: 'sine.inOut' };
+        vakken.forEach(function (v) {
+          var on = v === vak, dim = !!vak && !on, els = tekst(v), pijl = v.querySelector('.contact-detail_pijl');
+          function done(el, props) { return vak ? null : function () { gsap.set(el, { clearProps: props }); }; }
+          if (!v.style.backgroundColor) gsap.set(v, { backgroundColor: clear });
+          gsap.to(v, Object.assign({ backgroundColor: on ? accent : clear, overwrite: 'auto', onComplete: done(v, 'backgroundColor') }, pace));
+          els.forEach(function (el) {
+            gsap.to(el, Object.assign({ color: on ? contrast : rust.get(el), opacity: dim ? 0.4 : 1, overwrite: 'auto', onComplete: done(el, 'color,opacity') }, pace));
+          });
+          if (!pijl) return;
+          if (on) {
+            if (!+gsap.getProperty(pijl, 'opacity')) gsap.set(pijl, { x: -rem(0.5), color: contrast });
+            gsap.to(pijl, { opacity: 1, x: 0, duration: 0.35 * t, ease: 'power3.out', overwrite: true });
+          } else if (pijl.style.opacity) {
+            gsap.to(pijl, { opacity: 0, x: rem(0.25), duration: 0.25 * t, ease: 'sine.inOut', overwrite: true, onComplete: function () { gsap.set(pijl, { clearProps: 'opacity,transform,color' }); } });
+          }
+        });
+      }
+      vakken.forEach(function (v) {
+        var link = v.querySelector('.contact-detail_link');
+        listen(v, 'pointerenter', function (e) { if (e.pointerType === 'mouse' && mouse.matches) set(link ? v : null); });
+        if (link) listen(link, 'focusin', function () { if (link.matches(':focus-visible')) set(v); });
+      });
+      listen(bar, 'pointerleave', function () { set(null); });
+      listen(bar, 'focusout', function (e) { if (!bar.contains(e.relatedTarget)) set(null); });
+      a.undo(function () {
+        gsap.killTweensOf(bar.querySelectorAll('*'));
+        gsap.set(vakken.concat.apply(vakken, vakken.map(tekst)).concat([].slice.call(bar.querySelectorAll('.contact-detail_pijl'))), { clearProps: 'backgroundColor,color,opacity,transform' });
       });
     });
   });
