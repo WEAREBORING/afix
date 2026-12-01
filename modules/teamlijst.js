@@ -95,14 +95,27 @@ export function init(container, a) {
       var lijn = vlak.querySelector('.team-card_lijn svg'), pad = lijn && lijn.querySelector('path'), vb = lijn && lijn.getAttribute('viewBox');
       function clearDraw() { pad.style.strokeDasharray = ''; pad.style.strokeDashoffset = ''; pad.removeAttribute('pathLength'); }
       if (pad && vb) {
-        // Een rechte kant van de vorm (boven of onder) loopt tussen een kwart en 85% van de hoogte, en het midden van de uitsnede
-        // ligt boven de vorm: zo staat er altijd een flink stuk lijn in beeld
-        var v = vb.split(/[\s,]+/).map(Number), box = pad.getBBox(), w = v[2], h = v[3];
+        /* Een rechte kant van de vorm (boven of onder) loopt tussen 5% en 85% van de hoogte en het midden van de uitsnede ligt
+           boven de vorm. De persoon dekt het midden van het vak af: van hooguit 40 willekeurige uitsneden wint de eerste
+           (of anders de beste) met genoeg lijn naast de persoon, dat is in het bovenste kwart naast het hoofd of in de
+           buitenste 12% links en rechts. 30 van de 240 meetpunten is zo'n 125 px lijn. */
+        var v = vb.split(/[\s,]+/).map(Number), box = pad.getBBox(), w = v[2], h = v[3], size = lijn.getBoundingClientRect();
         // Een verborgen kaart (filter op /team) heeft geen maat: die houdt de uitsnede uit Webflow
-        if (box.width) {
-          var vx = box.x - 0.4 * w + Math.random() * Math.max(0, box.width - 0.2 * w);
-          var vy = (Math.random() < 0.5 ? box.y : box.y + box.height) - h * (0.25 + Math.random() * 0.6);
-          lijn.setAttribute('viewBox', [vx, vy, w, h].map(function (n) { return Math.round(n * 10) / 10; }).join(' '));
+        if (box.width && size.width && size.height) {
+          var lengte = pad.getTotalLength(), punten = [], best = null;
+          for (var i = 0; i < 240; i++) punten.push(pad.getPointAtLength(lengte * i / 240));
+          // preserveAspectRatio xMidYMin slice: zo zet de svg een punt uit de vorm in het vak
+          var s = Math.max(size.width / w, size.height / h), dx = (size.width - w * s) / 2;
+          for (var k = 0; k < 40 && !(best && best.vrij >= 30); k++) {
+            var vx = box.x - 0.4 * w + Math.random() * Math.max(0, box.width - 0.2 * w);
+            var vy = (Math.random() < 0.5 ? box.y : box.y + box.height) - h * (0.05 + Math.random() * 0.8), vrij = 0;
+            punten.forEach(function (p) {
+              var px = (p.x - vx) * s + dx, py = (p.y - vy) * s;
+              if (px >= 0 && py >= 0 && px <= size.width && py <= size.height && (py < 0.25 * size.height || px < 0.12 * size.width || px > 0.88 * size.width)) vrij++;
+            });
+            if (!best || vrij > best.vrij) best = { x: vx, y: vy, vrij: vrij };
+          }
+          lijn.setAttribute('viewBox', [best.x, best.y, w, h].map(function (n) { return Math.round(n * 10) / 10; }).join(' '));
         }
         undo(function () { if (tekenen) tekenen.kill(); clearDraw(); lijn.setAttribute('viewBox', vb); });
       } else pad = null;
