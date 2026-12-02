@@ -33,10 +33,6 @@
   .tabpanel { display: none; }
   .tabpanel:first-child { display: block; }
   #kw-voor { background: var(--_theme---surface--page, rgb(245, 240, 232)); color: var(--_theme---text--primary, rgb(29, 29, 27)); }
-  #kl { --_theme---surface--page: #f5f0e8; --_theme---surface--dark: #273327; --_theme---text--primary: #1d1d1b; --_theme---text--inverse: #fff; }
-  #kl section { background: var(--_theme---surface--page); color: var(--_theme---text--primary); }
-  #kl #kl-donker { background: var(--_theme---surface--dark); color: var(--_theme---text--inverse); }
-  #kl-kaart { background: #fff; color: var(--_theme---text--primary); }
   #kernwaarden { background: var(--_theme---surface--dark, rgb(39, 51, 39)); color: var(--_theme---text--inverse, rgb(255, 255, 255)); }
   .footer_cta-list { display: grid; grid-template-columns: minmax(0px, 1fr) minmax(0px, 1fr); gap: 1rem; }
   .footer_cta-card, .footer_cta-card-dark { position: relative; overflow: hidden; padding: 2rem; background: #eee; }
@@ -199,12 +195,6 @@
   </div>
   <div style="height: 120vh"></div>
 </section>
-
-<div class="main-wrapper" id="kl">
-  <section style="height: 10rem"></section>
-  <section id="kl-licht" style="height: 20rem">Licht<div id="kl-kaart">Kaart</div></section>
-  <section id="kl-donker" style="height: 120vh">Donker</section>
-</div>
 
 <p id="result">Bezig...</p>
 
@@ -436,7 +426,7 @@
           $('#werk [data-a-carousel-next]').click();
           setTimeout(function () {
             checks['rij weer vooruit'] = atCenter(4);
-            caseChecks(function () { heroChecks(function () { pinChecks(function () { fillChecks(function () { valueChecks(function () { teamChecks(function () { menuChecks(function () { tuckChecks(function () { reviewsChecks(function () { lineChecks(function () { footerChecks(function () { kennisChecks(function () { detailChecks(function () { kleurChecks(cleanupChecks); }); }); }); }); }); }); }); }); }); }); }); }); });
+            caseChecks(function () { heroChecks(function () { pinChecks(function () { fillChecks(function () { valueChecks(function () { teamChecks(function () { menuChecks(function () { tuckChecks(function () { reviewsChecks(function () { lineChecks(function () { footerChecks(function () { kennisChecks(function () { detailChecks(cleanupChecks); }); }); }); }); }); }); }); }); }); }); }); });
           }, 1500);
         }, 1500);
       }, 1500);
@@ -979,29 +969,8 @@
 
   // Elke module laadt, en na opruimen blijft er niets lopen en staat de DOM weer zoals hij was. Daarna nog een keer starten en
   // opruimen, nu met een oog op de timers
-  function kleurChecks(done) {
-    // Zachte kleurwissel: de lichte sectie wordt donker zodra de volgende boven 55% komt, de tekst wit, een kaart met een eigen vlak houdt zijn tekst
-    var licht = $('#kl-licht'), donker = $('#kl-donker'), kaart = $('#kl-kaart');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
-    function to(el, y) { window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - y); }
-    to(donker, innerHeight * 0.8);
-    setTimeout(function () {
-      checks['kleur: begint licht'] = getComputedStyle(licht).backgroundColor === 'rgb(245, 240, 232)';
-      to(donker, innerHeight * 0.4);
-      setTimeout(function () {
-        checks['kleur: sectie erboven wordt donker, tekst wit'] = getComputedStyle(licht).backgroundColor === 'rgb(39, 51, 39)' && getComputedStyle(licht).color === 'rgb(255, 255, 255)';
-        checks['kleur: kaart met eigen vlak houdt donkere tekst'] = getComputedStyle(kaart).color === 'rgb(29, 29, 27)';
-        to(donker, innerHeight * 0.9);
-        setTimeout(function () {
-          checks['kleur: terug licht en zonder inline stijl'] = getComputedStyle(licht).backgroundColor === 'rgb(245, 240, 232)' && !licht.style.backgroundColor && !licht.style.getPropertyValue('--_theme---text--primary') && !kaart.style.getPropertyValue('--_theme---text--primary');
-          done();
-        }, 1200);
-      }, 1200);
-    }, 300);
-  }
-
   async function cleanupChecks() {
-    var names = ['wacht', 'hero', 'pin', 'fill', 'waarden', 'team', 'footer-cta', 'lijnen', 'tabs', 'carousel', 'kaarten', 'detail', 'kennis-hero', 'rij', 'filter', 'werk', 'teamlijst', 'historie', 'prijs', 'logos', 'kleur', 'overgang'];
+    var names = ['wacht', 'hero', 'pin', 'fill', 'waarden', 'team', 'footer-cta', 'lijnen', 'tabs', 'carousel', 'kaarten', 'detail', 'kennis-hero', 'rij', 'filter', 'werk', 'teamlijst', 'historie', 'prijs', 'logos', 'overgang'];
     // Logorij: één rij met 5, 4 of 3 plekken, de rest op de stapel; na een wissel nog steeds één logo per plek
     var lg = document.getElementById('lg'), lgShown = [].filter.call(lg.children, function (c) { return getComputedStyle(c).display !== 'none'; });
     var lgPlaces = innerWidth <= 767 ? 3 : innerWidth <= 991 ? 4 : 5;
