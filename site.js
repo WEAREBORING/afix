@@ -1,4 +1,4 @@
-/* Afix site.js v1.30: de kern (GSAP, Lenis, nav, formulieren, verbergen voor de intro) en de lader van modules/*.js. Bron: site.js in WEAREBORING/afix.
+/* Afix site.js v1.31: de kern (GSAP, Lenis, nav, formulieren, verbergen voor de intro) en de lader van modules/*.js. Bron: site.js in WEAREBORING/afix.
    Een module laadt alleen als zijn attribuut of class op de pagina staat; zie de tabel onder "Modules". Elk bestand komt van dezelfde tag. */
 'use strict';
 var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -351,7 +351,7 @@ function initArrivals(root, a) {
 }
 
 /* Modules: elk bestand staat in modules/ en exporteert init(container, a). De tabel staat in de volgorde waarin ze starten;
-   die telt: de gele lijn na data-a-pin, de hover op de cases na de kopieën van de rij, data-a-filter na data-a-row, data-a-werk-nav en data-a-team-filter voor data-a-subnav.
+   die telt: de kleurwissel tussen secties na data-a-value, de gele lijn na data-a-pin, de hover op de cases na de kopieën van de rij, data-a-filter na data-a-row, data-a-werk-nav en data-a-team-filter voor data-a-subnav.
    Een nieuwe module: een regel erbij met de naam en het attribuut (zie de README). */
 var modules = [
   ['wacht', 'button[data-wait]'],
@@ -359,6 +359,7 @@ var modules = [
   ['pin', '[data-a-pin]'],
   ['fill', '[data-a-fill]'],
   ['waarden', '[data-a-value]'],
+  ['kleur', '.main-wrapper > section + section'],
   ['team', '[data-a-team]'],
   ['footer-cta', '.footer_cta-list'],
   ['logos', '.reviews_logos'],
