@@ -1,4 +1,4 @@
-/* Afix site.js v1.30: de kern (GSAP, Lenis, nav, formulieren, verbergen voor de intro) en de lader van modules/*.js. Bron: site.js in WEAREBORING/afix.
+/* Afix site.js v1.32: de kern (GSAP, Lenis, nav, formulieren, verbergen voor de intro) en de lader van modules/*.js. Bron: site.js in WEAREBORING/afix.
    Een module laadt alleen als zijn attribuut of class op de pagina staat; zie de tabel onder "Modules". Elk bestand komt van dezelfde tag. */
 'use strict';
 var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -332,6 +332,53 @@ function withGsap(fn) {
   s.onload = function () { if (window.gsap) gsapWaiting.forEach(function (f) { f(window.gsap); }); };
   document.head.appendChild(s);
 }
+
+/* Knoppen (Button, alle varianten, ook in de nav): de hover van Osmo Button 077 (keuze van de gebruiker). De pijl loopt
+   naar rechts leeg (eerst de lijn, dan krimpt de punt naar zijn midden) en tekent zich daarna opnieuw vanaf links, en de
+   tekst schuift even 0,375em mee. Speelt hij nog, dan start hij niet opnieuw. Alleen met een muis en bij toetsenbordfocus;
+   op touch en bij reduced motion niet. Eén luisteraar op document, zodat ook de nav en de knoppen na een paginaovergang
+   meedoen. De pijl in button_icon is een lijn en een punt (twee paths met stroke); DrawSVG van Osmo doen we met
+   pathLength 1 en stroke-dasharray, zoals de gele lijnen. Een knop zonder die twee paths doet niets. */
+var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+var buttonPlays = new WeakMap();
+function playButton(button) {
+  var paths = button.querySelectorAll('.button_icon path'), text = button.querySelector('.button_text');
+  if (paths.length < 2 || !text || reduce.matches || !finePointer.matches) return;
+  withGsap(function (gsap) {
+    var playing = buttonPlays.get(button);
+    if (playing && playing.isActive()) return;
+    // a en b: het zichtbare stuk van het path, van 0 tot 1; lengte 0 verbergen, anders laat de ronde kop een stip staan
+    var line = { el: paths[0], a: 0, b: 1 }, tip = { el: paths[1], a: 0, b: 1 };
+    function draw(s) {
+      var len = s.b - s.a;
+      s.el.style.strokeDasharray = len + ' 2';
+      s.el.style.strokeDashoffset = -s.a;
+      s.el.style.visibility = len < 0.001 ? 'hidden' : '';
+    }
+    function rest() {
+      [line, tip].forEach(function (s) { s.el.style.strokeDasharray = s.el.style.strokeDashoffset = s.el.style.visibility = ''; });
+      gsap.set(text, { clearProps: 'transform' });
+    }
+    function seg(s, vars) { return Object.assign({ onUpdate: draw, onUpdateParams: [s] }, vars); }
+    line.el.setAttribute('pathLength', '1');
+    tip.el.setAttribute('pathLength', '1');
+    buttonPlays.set(button, gsap.timeline({ onComplete: rest })
+      .to(line, seg(line, { a: 1, duration: 0.25, ease: 'circ.out' }), 0)
+      .to(tip, seg(tip, { a: 0.5, b: 0.5, duration: 0.25, ease: 'circ.out' }), 0.125)
+      .fromTo(line, { a: 0, b: 0 }, seg(line, { b: 1, duration: 0.3, ease: 'circ.inOut', immediateRender: false }), 0.375)
+      .to(tip, seg(tip, { a: 0, b: 1, duration: 0.3, ease: 'circ.inOut' }), 0.525)
+      .to(text, { x: parseFloat(getComputedStyle(text).fontSize) * 0.375, duration: 0.2, ease: 'circ.out' }, 0)
+      .to(text, { x: 0, duration: 0.25, ease: 'circ.inOut' }, 0.2));
+  });
+}
+document.addEventListener('pointerover', function (e) {
+  var button = e.target.closest && e.target.closest('.button');
+  if (button && e.pointerType !== 'touch' && !button.contains(e.relatedTarget)) playButton(button);
+});
+document.addEventListener('focusin', function (e) {
+  var button = e.target.closest && e.target.closest('.button');
+  if (button && button.matches(':focus-visible')) playButton(button);
+});
 
 /* Binnenkomen: de kop van Werk, de kop en het vertrouwd-blok van Reviews, de kop en kaarten van Kennis en Gerelateerd, de tekst, het formulier en de foto op contact, de blokken op een case en de teamlijst en de blokken en de terugknop op een teamlid komen een keer
    binnen zodra ze in beeld komen, met dezelfde blur-fade als de hero (keuze van de gebruiker; het prototype doet alleen

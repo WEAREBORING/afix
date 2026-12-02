@@ -196,6 +196,8 @@
   <div style="height: 120vh"></div>
 </section>
 
+<a class="button" id="kn" href="#kn"><div class="button_text">Knop</div><div class="button_icon" style="display: inline-block; width: 1rem; height: 1rem"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M40 128H216"/><path d="M144 56L216 128L144 200"/></svg></div></a>
+
 <p id="result">Bezig...</p>
 
   <div data-a-prijs id="pr"><div class="prijs-card_krans"></div><p class="prijs-card_sub">2024</p><div class="prijs-card_logo-wrap"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'/%3E"></div></div>
@@ -426,7 +428,7 @@
           $('#werk [data-a-carousel-next]').click();
           setTimeout(function () {
             checks['rij weer vooruit'] = atCenter(4);
-            caseChecks(function () { heroChecks(function () { pinChecks(function () { fillChecks(function () { valueChecks(function () { teamChecks(function () { menuChecks(function () { tuckChecks(function () { reviewsChecks(function () { lineChecks(function () { footerChecks(function () { kennisChecks(function () { detailChecks(cleanupChecks); }); }); }); }); }); }); }); }); }); }); }); });
+            caseChecks(function () { heroChecks(function () { pinChecks(function () { fillChecks(function () { valueChecks(function () { teamChecks(function () { menuChecks(function () { tuckChecks(function () { reviewsChecks(function () { lineChecks(function () { footerChecks(function () { kennisChecks(function () { detailChecks(function () { knopChecks(cleanupChecks); }); }); }); }); }); }); }); }); }); }); }); }); });
           }, 1500);
         }, 1500);
       }, 1500);
@@ -969,6 +971,20 @@
 
   // Elke module laadt, en na opruimen blijft er niets lopen en staat de DOM weer zoals hij was. Daarna nog een keer starten en
   // opruimen, nu met een oog op de timers
+  function knopChecks(done) {
+    // Knop-hover (Osmo Button 077): de pijl loopt leeg en tekent opnieuw, de tekst schuift mee en alles eindigt zonder inline stijl
+    var knop = $('#kn'), text = knop.querySelector('.button_text'), paths = knop.querySelectorAll('path');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(hover: hover) and (pointer: fine)').matches) return done();
+    text.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    setTimeout(function () {
+      checks['knop: hover laat de pijl leeglopen en de tekst schuiven'] = !!paths[0].style.strokeDasharray && gsap.getProperty(text, 'x') > 0;
+      setTimeout(function () {
+        checks['knop: na de hover weer de gewone pijl, zonder inline stijl'] = !paths[0].getAttribute('style') && !paths[1].getAttribute('style') && !text.style.transform;
+        done();
+      }, 1000);
+    }, 120);
+  }
+
   async function cleanupChecks() {
     var names = ['wacht', 'hero', 'pin', 'fill', 'waarden', 'team', 'footer-cta', 'lijnen', 'tabs', 'carousel', 'kaarten', 'detail', 'kennis-hero', 'rij', 'filter', 'werk', 'teamlijst', 'historie', 'prijs', 'logos', 'overgang'];
     // Logorij: één rij met 5, 4 of 3 plekken, de rest op de stapel; na een wissel nog steeds één logo per plek
